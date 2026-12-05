@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>영어단어 말랑 다마고치</title>
+<style>
+:root{--bg:#fff8ef;--card:#ffffff;--ink:#5a4636;--sub:#9b8573;--pink:#ff9fb6;--pink2:#ffd6e0;--mint:#9fdcc2;--sky:#a9d4ff;--yellow:#ffe08a;--line:#f0e2d2;--bad:#ff7b7b;--good:#5cc59a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:76px}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px}
+header h1{font-size:18px;margin:0;letter-spacing:-.3px}
+.chips{display:flex;gap:6px;align-items:center}
+.chip{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700}
+.iconbtn{border:none;background:none;font-size:18px;cursor:pointer;padding:2px 4px}
+main{flex:1;padding:6px 14px}
+section{display:none}
+section.on{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:14px;margin-bottom:12px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:#fffdf9;border-top:2px solid var(--line);z-index:20}
+nav .in{display:flex;max-width:480px;width:100%}
+nav button{flex:1;border:none;background:none;padding:10px 0 12px;font-size:12px;color:var(--sub);font-weight:700;cursor:pointer}
+nav button b{display:block;font-size:22px;margin-bottom:2px;font-weight:400}
+nav button.on{color:var(--ink)}
+nav button.on b{transform:scale(1.15)}
+button.btn{border:none;border-radius:16px;padding:12px 14px;font-size:15px;font-weight:800;cursor:pointer;background:var(--pink2);color:var(--ink);box-shadow:0 3px 0 #f1b9c6;transition:transform .08s}
+button.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #f1b9c6}
+button.btn:disabled{opacity:.45;cursor:default}
+button.btn.mint{background:#d4f3e5;box-shadow:0 3px 0 #a9dcc5}
+button.btn.sky{background:#dcecff;box-shadow:0 3px 0 #b3cdee}
+button.btn.yel{background:#fff0bf;box-shadow:0 3px 0 #ecd58b}
+button.btn.wide{width:100%}
+/* ---- room ---- */
+.room{position:relative;height:300px;border-radius:26px;overflow:hidden;background:linear-gradient(#dff0ff 0%,#eef7ff 55%,#e3f4d9 55%,#d3ecc5 100%);border:2px solid var(--line)}
+.room .stageTag{position:absolute;top:10px;left:12px;background:#fffc;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
+.room .genTag{position:absolute;top:10px;right:12px;background:#fffc;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:var(--sub)}
+#petWrap{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center;cursor:pointer}
+#pet{transition:transform .2s}
+.idle{animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-6px) scale(1.02,.98)}}
+.jump{animation:jump .5s ease}
+@keyframes jump{0%{transform:translateY(0)}35%{transform:translateY(-34px) scale(.95,1.06)}70%{transform:translateY(0) scale(1.08,.92)}100%{transform:none}}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.egg{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 18%,#fff4e0 40%,#ffe7c4 100%);border:3px solid #6b5242;box-shadow:inset -8px -8px 0 #f6d6aa}
+.blob{width:124px;height:116px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff 0 22%,#fffaf2 60%,#fbead6 100%);border:3px solid #6b5242;position:relative}
+.blob .e{position:absolute;top:44px;width:12px;height:15px;background:#3b2a20;border-radius:50%}
+.blob .e::after{content:"";position:absolute;top:2px;left:3px;width:4px;height:5px;border-radius:50%;background:#fff}
+.blob .e.l{left:36px}.blob .e.r{right:36px}
+.blob .c{position:absolute;top:62px;width:20px;height:11px;background:#ffb7c5;border-radius:50%;opacity:.85}
+.blob .c.l{left:18px}.blob .c.r{right:18px}
+.blob .m{position:absolute;top:60px;left:50%;transform:translateX(-50%);width:12px;height:7px;border-bottom:3px solid #3b2a20;border-radius:0 0 10px 10px}
+.kid{width:150px;height:150px;border-radius:50%;overflow:hidden;border:4px solid #fff;box-shadow:0 0 0 3px #6b5242;background:#fff}
+.kid img,.adult img{width:100%;height:100%;object-fit:cover;display:block}
+.adult{width:220px;height:220px;border-radius:40px;overflow:hidden;background:#fff;box-shadow:0 6px 0 #0001}
+.sadimg{filter:grayscale(.55) brightness(.95)}
+.shadow{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:120px;height:14px;border-radius:50%;background:#0000001a}
+#bubble{position:absolute;top:44px;left:50%;transform:translateX(-50%);background:#fff;border-radius:16px;padding:7px 12px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 2px 0 #0000000f;max-width:92%;overflow:hidden;text-overflow:ellipsis;z-index:3}
+.poop{position:absolute;font-size:30px;cursor:pointer;animation:bob 1.6s infinite;z-index:2}
+.fx{position:absolute;pointer-events:none;font-size:24px;animation:float 1s ease-out forwards;z-index:5}
+@keyframes float{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-70px) scale(1.3)}}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:72px 1fr 38px;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.track{height:14px;background:#f5ece2;border-radius:999px;overflow:hidden}
+.fill{height:100%;border-radius:999px;transition:width .4s}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.actions .btn{padding:12px 4px;font-size:14px}
+.hint{font-size:12px;color:var(--sub);text-align:center;margin-top:8px}
+/* ---- quiz ---- */
+.qhead{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);font-weight:700;margin-bottom:8px}
+.prompt{text-align:center;padding:18px 6px 8px}
+.prompt .ask{font-size:13px;color:var(--sub);font-weight:700}
+.prompt .word{font-size:30px;font-weight:900;margin-top:6px;word-break:keep-all}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{border:2px solid var(--line);background:#fff;border-radius:16px;padding:13px;font-size:16px;font-weight:700;cursor:pointer;text-align:left;color:var(--ink)}
+.opt:disabled{cursor:default}
+.opt.gone{opacity:.25;text-decoration:line-through}
+.opt.right{border-color:var(--good);background:#e5f8ef}
+.opt.wrong{border-color:var(--bad);background:#ffecec}
+.typebox{display:flex;gap:8px;margin-top:14px}
+.typebox input{flex:1;border:2px solid var(--line);border-radius:14px;padding:12px;font-size:18px;font-weight:700;color:var(--ink);outline:none;min-width:0}
+.typebox input:focus{border-color:var(--pink)}
+.hintbox{margin-top:12px;background:#fff7d9;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.6;display:none}
+.hintbox.on{display:block}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:20px;letter-spacing:3px;font-weight:800}
+.feedback{margin-top:12px;border-radius:14px;padding:12px;font-weight:800;text-align:center;display:none}
+.feedback.on{display:block}
+.feedback.good{background:#e5f8ef;color:#2c8a63}
+.feedback.bad{background:#ffecec;color:#c34848}
+.row{display:flex;gap:8px;margin-top:12px}
+.row .btn{flex:1}
+select,.inp{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px;font-size:16px;color:var(--ink);background:#fff;font-weight:600}
+label.lb{display:block;font-size:13px;font-weight:800;color:var(--sub);margin:8px 0 6px}
+.studyimg{width:110px;height:110px;border-radius:24px;object-fit:cover;display:block;margin:0 auto 6px}
+.empty{text-align:center;color:var(--sub);padding:26px 10px;line-height:1.7;font-size:14px}
+/* ---- words ---- */
+.wl{list-style:none;margin:0;padding:0}
+.wl li{display:flex;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px dashed var(--line);font-size:14px}
+.wl li .en{font-weight:800}
+.wl li .st{color:var(--sub);font-size:12px;white-space:nowrap}
+.grp{font-size:13px;font-weight:900;margin:14px 0 4px;color:#c27a8c}
+.x{border:none;background:none;color:#c99;cursor:pointer;font-size:14px}
+/* ---- dex ---- */
+.dex{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.dexc{background:#fff;border:2px solid var(--line);border-radius:20px;padding:10px;text-align:center}
+.dexc .pic{width:100%;aspect-ratio:1;border-radius:16px;overflow:hidden;background:#f7efe6;display:flex;align-items:center;justify-content:center}
+.dexc .pic img{width:100%;height:100%;object-fit:cover}
+.dexc .pic.lock{background:#e4e0dc;color:#bdb6af;font-size:46px;font-weight:900}
+/* mini blob (quiz) */
+.mini{width:84px;height:80px;margin:0 auto 8px;transform:scale(.68);transform-origin:top center;height:80px}
+/* photo upload */
+.upbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:12px;border:2px solid var(--line)}
+.prow{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;margin-top:6px}
+.prow input[type=text]{border:2px solid var(--line);border-radius:10px;padding:8px;font-size:16px;color:var(--ink);min-width:0}
+.prow input[type=checkbox]{width:22px;height:22px}
+.status{font-size:13px;color:var(--sub);margin-top:8px;line-height:1.5}
+.sync{font-size:11px;color:var(--sub);text-align:center;margin:-4px 0 6px}
+.dexc .nm{font-weight:900;margin-top:6px}
+.dexc .meta{font-size:12px;color:var(--sub)}
+/* overlay */
+.ov{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.ov.on{display:flex}
+.ov .box{background:#fff;border-radius:26px;padding:20px;max-width:380px;width:100%;text-align:center;animation:pop .35s}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+.ov .box img{width:200px;height:200px;object-fit:cover;border-radius:30px}
+.confetti{position:fixed;top:-20px;font-size:22px;pointer-events:none;z-index:60;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🫧 말랑 단어 다마고치<div class="sync" id="sync" style="text-align:left;margin:2px 0 0"></div></h1>
+    <div class="chips">
+      <span class="chip" title="밥">🍙 <span id="foodN">0</span></span>
+      <span class="chip" title="누적 점수">⭐ <span id="scoreN">0</span></span>
+      <button class="iconbtn" id="soundBtn" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 키우기 -->
+    <section id="tab-home" class="on">
+      <div class="room" id="room">
+        <span class="stageTag" id="stageTag"></span>
+        <span class="genTag" id="genTag"></span>
+        <div id="bubble"></div>
+        <div id="poops"></div>
+        <div class="shadow"></div>
+        <div id="petWrap"><div id="pet" class="idle"></div></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="bars">
+          <div class="bar">🍚 배부름<div class="track"><div class="fill" id="bHunger" style="background:var(--yellow)"></div></div><span id="vHunger"></span></div>
+          <div class="bar">💗 행복<div class="track"><div class="fill" id="bHappy" style="background:var(--pink)"></div></div><span id="vHappy"></span></div>
+          <div class="bar">🫧 청결<div class="track"><div class="fill" id="bClean" style="background:var(--sky)"></div></div><span id="vClean"></span></div>
+          <div class="bar">🌱 성장<div class="track"><div class="fill" id="bGrow" style="background:var(--mint)"></div></div><span id="vGrow"></span></div>
+        </div>
+        <div class="actions">
+          <button class="btn yel" id="feedBtn">🍙 밥주기</button>
+          <button class="btn" id="petBtn">🤲 쓰다듬기</button>
+          <button class="btn sky" id="cleanBtn">🧹 똥치우기</button>
+        </div>
+        <button class="btn mint wide" id="gradBtn" style="margin-top:10px;display:none">🎓 다 컸어요! 도감에 등록하기</button>
+        <div class="hint">밥(🍙)은 단어 시험에서 정답을 맞히면 생겨요 · 시간이 지나면 배고파지고 똥도 싸요</div>
+      </div>
+    </section>
+
+    <!-- 시험 -->
+    <section id="tab-quiz">
+      <div class="card" id="quizSetup">
+        <div class="mini"><div class="blob"><span class="e l"></span><span class="e r"></span><span class="c l"></span><span class="c r"></span><span class="m"></span></div></div>
+        <label class="lb">시험 범위</label>
+        <select id="qRange"></select>
+        <label class="lb">문제 수</label>
+        <select id="qCount"><option>10</option><option>15</option><option>20</option><option value="0">범위 전체</option></select>
+        <label class="lb">문제 유형</label>
+        <select id="qType"><option value="mix">섞어서 (객관식 + 직접 입력)</option><option value="mc">객관식만</option><option value="type">직접 입력만</option></select>
+        <button class="btn wide" id="startBtn" style="margin-top:14px">✏️ 시험 시작</button>
+        <div class="empty" id="noWords" style="display:none">아직 단어가 없어요.<br>단어장 사진을 보내 주시면 여기에 쌓여요!<br>(단어장 탭에서 직접 추가도 할 수 있어요)</div>
+      </div>
+      <div class="card" id="quizBox" style="display:none">
+        <div class="qhead"><span id="qProg"></span><span id="qScore"></span></div>
+        <div class="track"><div class="fill" id="qBar" style="background:var(--pink)"></div></div>
+        <div class="prompt"><div class="ask" id="qAsk"></div><div class="word" id="qWord"></div></div>
+        <div class="opts" id="qOpts"></div>
+        <div class="typebox" id="qTypeBox"><input id="qInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 써 보세요"><button class="btn mint" id="qSubmit">확인</button></div>
+        <div class="hintbox" id="qHint"></div>
+        <div class="feedback" id="qFb"></div>
+        <div class="row">
+          <button class="btn yel" id="hintBtn">💡 힌트</button>
+          <button class="btn sky" id="nextBtn" style="display:none">다음 ▶</button>
+        </div>
+      </div>
+      <div class="card" id="quizEnd" style="display:none"></div>
+    </section>
+
+    <!-- 단어장 -->
+    <section id="tab-words">
+      <div class="card" id="photoCard">
+        <b>📷 단어장 사진으로 추가</b>
+        <div class="status" id="photoHint">교재나 단어장 페이지를 찍으면 Claude가 단어·뜻·예문을 읽어 와요. 여러 장도 한 번에 돼요.</div>
+        <div class="upbtns">
+          <label class="btn yel" style="text-align:center">📷 사진 찍기<input type="file" accept="image/*" capture="environment" id="camIn" hidden></label>
+          <label class="btn sky" style="text-align:center">🖼 앨범에서<input type="file" accept="image/*" multiple id="albIn" hidden></label>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+        <button class="btn wide" id="readBtn" style="margin-top:10px;display:none">✨ 단어 읽기</button>
+        <div class="status" id="readStatus"></div>
+        <div id="preview" style="display:none">
+          <label class="lb">묶음 이름</label><input class="inp" id="setName">
+          <div class="status">체크된 단어만 저장돼요. 틀린 글자는 바로 고칠 수 있어요.</div>
+          <div id="pList"></div>
+          <div class="row"><button class="btn sky" id="pCancel">취소</button><button class="btn mint" id="pSave">💾 저장하기</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <b>📋 붙여넣기로 한 번에 추가</b>
+        <div class="status">한 줄에 한 단어씩 <b>영어 | 뜻 | 예문</b> 으로 붙여 넣어요. (예문은 없어도 돼요)<br>
+        단어장 사진을 Claude 앱에 보내면서 아래 버튼으로 복사한 부탁 문장을 같이 보내면, 이 형식으로 만들어 줘요.</div>
+        <button class="btn sky wide" id="copyAsk" style="margin-top:8px">📎 Claude에게 보낼 부탁 문장 복사</button>
+        <textarea class="inp" id="pasteBox" rows="6" style="margin-top:8px;font-family:inherit" placeholder="curious | 호기심이 많은 | I am curious about animals.&#10;goal | 목표 | What is a goal in your life?"></textarea>
+        <label class="lb">묶음 이름</label><input class="inp" id="pasteName">
+        <button class="btn mint wide" id="pasteAdd" style="margin-top:10px">추가하기</button>
+        <div class="status" id="pasteStatus"></div>
+      </div>
+      <div class="card">
+        <b>➕ 단어 직접 추가</b>
+        <label class="lb">영어 (정답이 여러 개면 / 로 구분)</label><input class="inp" id="wEn" placeholder="apple">
+        <label class="lb">뜻</label><input class="inp" id="wKo" placeholder="사과">
+        <label class="lb">예문 (선택)</label><input class="inp" id="wEx" placeholder="I eat an apple every day.">
+        <button class="btn mint wide" id="wAdd" style="margin-top:12px">추가하기</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center"><b>📖 누적 단어 <span id="wTotal"></span></b></div>
+        <input class="inp" id="wSearch" placeholder="🔍 검색" style="margin-top:10px">
+        <div id="wList"></div>
+      </div>
+    </section>
+
+    <!-- 도감 -->
+    <section id="tab-dex">
+      <div class="card"><b>📚 친구 도감</b> <span id="dexCount" style="color:var(--sub);font-size:13px"></span>
+        <div class="hint" style="text-align:left;margin:4px 0 12px">동그라미를 끝까지 키우면 도감에 등록돼요. 어떤 친구가 될지는 키워 봐야 알아요!</div>
+        <div class="dex" id="dexGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav><div class="in">
+    <button data-tab="home" class="on"><b>🏠</b>키우기</button>
+    <button data-tab="quiz"><b>✏️</b>시험</button>
+    <button data-tab="words"><b>📖</b>단어장</button>
+    <button data-tab="dex"><b>📚</b>도감</button>
+  </div></nav>
+</div>
+
+<div class="ov" id="ov"><div class="box" id="ovBox"></div></div>
+
+<script src="words.js"></script>
+<script>
+/* ================= 설정 ================= */
+const CHARS = [
+  {id:'usagi',     name:'우사기',     img:'assets/usagi_happy.gif',  sad:'assets/usagi_mad.webp',   line:'야하!'},
+  {id:'chiikawa',  name:'치이카와',   img:'assets/chii_cheer.gif',   sad:null, party:'assets/chii_party.gif', line:'응원할게…!'},
+  {id:'hachiware', name:'하치와레',   img:'assets/hachi_walk.webp',  sad:'assets/hachi_clover.gif', line:'오늘도 화이팅~'},
+  {id:'momonga',   name:'모몽가',     img:'assets/momo_walk.gif',    sad:'assets/momo_lie.gif',     line:'나 귀엽지?'},
+  {id:'rakko',     name:'라코',       img:'assets/rakko_eat.webp',   sad:null, line:'단어 사냥, 시작이다.'},
+  {id:'study',     name:'공부하는 친구', img:'assets/study.gif',     sad:null, line:'같이 공부하자~'},
+];
+const STAGES = [ // xp 기준
+  {name:'동그라미 알',  xp:0},
+  {name:'말랑 동그라미', xp:40},
+  {name:'꼬마',        xp:120},
+  {name:'어른',        xp:240},
+];
+const GRAD_XP = 360;            // 이만큼 크면 도감 등록 가능
+const DECAY = {hunger:6, happy:4, clean:3}; // 시간당 감소량
+const POOP_EVERY_H = 2;         // 몇 시간마다 똥
+const KEY = 'wordpet_v1';
+
+/* ================= 상태 ================= */
+const $ = s => document.querySelector(s);
+const now = () => Date.now();
+const clamp = (v,a=0,b=100) => Math.max(a,Math.min(b,v));
+const rand = n => Math.floor(Math.random()*n);
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]} return a; };
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function newPet(gen){
+  const got = S ? Object.keys(S.dex) : [];
+  let pool = CHARS.filter(c=>!got.includes(c.id));
+  if(!pool.length) pool = CHARS;
+  return {charId: pool[rand(pool.length)].id, xp:0, hunger:80, happy:80, clean:100, poops:0, born:now(), gen:gen||1};
+}
+let S = null;
+let SETS = [];   // 사진으로 추가한 단어 묶음 [{id,name,at,words:[{en,ko,ex}]}]
+function freshState(){ const s={food:3, score:0, solved:0, correct:0, dex:{}, wstat:{}, custom:[], sound:true, last:now(), lastPoop:now()}; s.pet=newPet(1); return s; }
+function load(){
+  try{ S = JSON.parse(localStorage.getItem(KEY)); }catch(e){ S=null; }
+  try{ SETS = JSON.parse(localStorage.getItem(KEY+'_sets')) || []; }catch(e){ SETS=[]; }
+  if(!S) S = freshState();
+}
+function lsSave(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY+'_sets', JSON.stringify(SETS)); }catch(e){} }
+function save(){ lsSave(); cloudQueue(); }
+
+/* ---- 클라우드 저장 (폰·컴퓨터 같은 기록) ---- */
+let CLOUD=null, cTimer=null, cWriting=false, cDirty=false;
+function setSync(t){ $('#sync').textContent=t; }
+function cloudQueue(){ if(!CLOUD) return; cDirty=true; clearTimeout(cTimer); cTimer=setTimeout(cloudFlush,1500); }
+async function cloudFlush(){
+  if(!CLOUD||cWriting||!cDirty) return;
+  cWriting=true; cDirty=false;
+  try{ await CLOUD.db.doc(`data/users/${CLOUD.uid}/state`).set({json:JSON.stringify(S), at:now()}); setSync('☁️ 저장됨'); }
+  catch(e){ setSync('☁️ 저장 실패 — 이 기기에만 저장 중'); if(e&&e.code==='unavailable'){ cDirty=true; setTimeout(cloudFlush,3000+Math.random()*2000); } }
+  cWriting=false; if(cDirty) cloudFlush();
+}
+async function saveSetCloud(set){ if(!CLOUD) return; await CLOUD.db.doc(`data/users/${CLOUD.uid}/ws-${set.id}`).set({name:set.name, at:set.at, words:set.words}); }
+async function delSetCloud(id){ if(!CLOUD) return; await CLOUD.db.doc(`data/users/${CLOUD.uid}/ws-${id}`).delete(); }
+async function initCloud(){
+  if(!window.claude||!claude.use) return;
+  try{
+    const db=await claude.use('db'), user=await claude.use('user');
+    if(!db||!user) return;
+    const uid=await user.id(); if(!uid) return;
+    setSync('☁️ 불러오는 중…');
+    const timer=setTimeout(()=>setSync('☁️ 연결이 느려요 — 이 기기에 먼저 저장 중'),10000);
+    const snap=await db.collection(`data/users/${uid}`).get();
+    clearTimeout(timer);
+    CLOUD={db,uid};
+    let st=null; const sets=[];
+    snap.docs.forEach(d=>{ const v=d.data(); if(!v) return;
+      if(d.id==='state'){ try{ st=JSON.parse(v.json); }catch(e){} }
+      else if(d.id.startsWith('ws-') && Array.isArray(v.words)) sets.push({id:d.id.slice(3), name:String(v.name||'사진 단어'), at:+v.at||0, words:v.words});
+    });
+    if(st && st.pet){ S=st; }
+    else { cDirty=true; cloudFlush(); }
+    // 이 기기에만 있던 사진 묶음은 클라우드로 올리기
+    const ids=new Set(sets.map(s=>s.id));
+    for(const s of SETS){ if(!ids.has(s.id)){ sets.push(s); try{ await saveSetCloud(s); }catch(e){} } }
+    SETS=sets.sort((a,b)=>a.at-b.at);
+    lsSave(); applyTimeDecay(); render(); fillRange(); renderWords(); renderDex(); say(moodLine(S.pet));
+    setSync('☁️ 저장됨');
+  }catch(e){ setSync(''); }
+}
+
+/* ================= 단어 ================= */
+function wid(w){ return w.en.trim().toLowerCase(); }
+function allWords(){
+  const map = new Map();
+  (window.WORD_BANK||[]).forEach(w=>{ if(w&&w.en&&w.ko) map.set(wid(w), {...w, src:'file', set:w.set||'단어장'}); });
+  SETS.forEach(s=>s.words.forEach(w=>{ if(w&&w.en&&w.ko) map.set(wid(w), {en:String(w.en), ko:String(w.ko), ex:String(w.ex||''), src:'photo', setId:s.id, set:s.name}); }));
+  S.custom.forEach(w=>map.set(wid(w), {...w, src:'custom', set:'직접 추가'}));
+  return [...map.values()];
+}
+function stat(w){ return S.wstat[wid(w)] || {c:0,w:0}; }
+function answers(w){ return w.en.split('/').map(s=>norm(s)).filter(Boolean); }
+function norm(s){ return String(s).toLowerCase().replace(/[’']/g,'').replace(/[.!?,]/g,'').replace(/\s+/g,' ').trim(); }
+function mainEn(w){ return w.en.split('/')[0].trim(); }
+
+/* ================= 소리 ================= */
+let AC;
+function tone(f,d,type='sine',when=0,vol=.18){
+  if(!S.sound) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime+when;
+    o.type=type; o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d+.02);
+  }catch(e){}
+}
+const sfx = {
+  correct(){ tone(784,.12,'triangle',0); tone(988,.12,'triangle',.1); tone(1319,.28,'triangle',.2); },
+  wrong(){ tone(233,.22,'square',0,.09); tone(175,.38,'square',.18,.09); },
+  eat(){ tone(520,.07,'sine',0); tone(620,.07,'sine',.09); tone(520,.07,'sine',.18); },
+  pet(){ tone(880,.1,'sine',0,.12); tone(1175,.16,'sine',.08,.12); },
+  clean(){ for(let i=0;i<5;i++) tone(1500+i*200,.05,'triangle',i*.04,.06); },
+  hint(){ tone(660,.1,'sine',0,.1); },
+  fanfare(){ [523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.2,'triangle',i*.13)); },
+};
+
+/* ================= 시간 감소 ================= */
+function applyTimeDecay(){
+  const t = now();
+  let hrs = (t - S.last)/3600000;
+  if(hrs <= 0) return;
+  hrs = Math.min(hrs, 72);
+  const p = S.pet;
+  p.hunger = clamp(p.hunger - DECAY.hunger*hrs);
+  p.happy  = clamp(p.happy  - DECAY.happy*hrs - (p.hunger<20 ? 2*hrs : 0) - (p.clean<20 ? 2*hrs : 0));
+  p.clean  = clamp(p.clean  - DECAY.clean*hrs - 2*p.poops*hrs);
+  const every = POOP_EVERY_H*3600000;
+  if(S.lastPoop < t - 72*3600000) S.lastPoop = t - 72*3600000;
+  while(t - S.lastPoop >= every){ S.lastPoop += every; if(p.poops < 3) p.poops++; }
+  S.last = t;
+  save();
+}
+
+/* ================= 펫 ================= */
+function stageOf(xp){ let s=0; STAGES.forEach((st,i)=>{ if(xp>=st.xp) s=i; }); return s; }
+function charOf(p){ return CHARS.find(c=>c.id===p.charId) || CHARS[0]; }
+function isSad(p){ return Math.min(p.hunger,p.happy,p.clean) < 30; }
+function moodLine(p){
+  const st = stageOf(p.xp);
+  if(st===0) return p.hunger<30 ? '(알이 꼬르륵… 밥이 필요해)' : ['(톡톡… 뭔가 움직여)','(따뜻해…)','(단어를 맞히면 쑥쑥 커!)'][rand(3)];
+  if(p.hunger<30) return '배고파… 단어 맞혀서 밥 줘!';
+  if(p.clean<30)  return '찝찝해… 똥 치워 줘 🥺';
+  if(p.happy<30)  return '심심해… 쓰다듬어 줘';
+  if(p.poops>0)   return '앗, 똥 쌌다…';
+  const c = charOf(p);
+  const lines = ['오늘도 단어 공부하자!','헤헤 기분 좋아~','틀려도 괜찮아!', st>=2 ? c.line : '말랑말랑~'];
+  return lines[rand(lines.length)];
+}
+let bubbleTimer;
+function say(t, ms=2600){ const b=$('#bubble'); b.textContent=t; b.style.display='block'; clearTimeout(bubbleTimer); bubbleTimer=setTimeout(()=>{ b.textContent=moodLine(S.pet); },ms); }
+
+function renderPet(){
+  const p=S.pet, st=stageOf(p.xp), c=charOf(p), sad=isSad(p), el=$('#pet');
+  if(st===0) el.innerHTML='<div class="egg"></div>';
+  else if(st===1) el.innerHTML='<div class="blob"><span class="e l"></span><span class="e r"></span><span class="c l"></span><span class="c r"></span><span class="m"></span></div>';
+  else {
+    const src = sad && c.sad ? c.sad : c.img;
+    const cls = sad && !c.sad ? 'sadimg' : '';
+    el.innerHTML = `<div class="${st===2?'kid':'adult'}"><img class="${cls}" src="${src}" alt=""></div>`;
+  }
+  $('#stageTag').textContent = st<2 ? STAGES[st].name : `${STAGES[st].name} ${c.name}`;
+  $('#genTag').textContent = `${p.gen}번째 친구`;
+  // 똥
+  const pp=$('#poops'); pp.innerHTML='';
+  const spots=[[18,62],[74,70],[30,80]];
+  for(let i=0;i<p.poops;i++){
+    const d=document.createElement('span'); d.className='poop'; d.textContent='💩';
+    d.style.left=spots[i][0]+'%'; d.style.top=spots[i][1]+'%';
+    d.onclick=e=>{ e.stopPropagation(); cleanOne(); };
+    pp.appendChild(d);
+  }
+}
+function renderBars(){
+  const p=S.pet;
+  [['Hunger',p.hunger],['Happy',p.happy],['Clean',p.clean]].forEach(([k,v])=>{
+    $('#b'+k).style.width=v+'%'; $('#v'+k).textContent=Math.round(v);
+  });
+  const st=stageOf(p.xp), from=STAGES[st].xp, to = st<3 ? STAGES[st+1].xp : GRAD_XP;
+  const pct = clamp((p.xp-from)/(to-from)*100);
+  $('#bGrow').style.width=pct+'%';
+  $('#vGrow').textContent = p.xp>=GRAD_XP ? '완료' : Math.round(pct)+'%';
+  $('#gradBtn').style.display = p.xp>=GRAD_XP ? 'block' : 'none';
+  $('#foodN').textContent=S.food; $('#scoreN').textContent=S.score;
+  $('#feedBtn').textContent = `🍙 밥주기 (${S.food})`;
+  $('#soundBtn').textContent = S.sound?'🔊':'🔇';
+}
+function render(){ renderPet(); renderBars(); }
+
+function anim(cls){ const el=$('#pet'); el.classList.remove('idle','jump','shake'); void el.offsetWidth; el.classList.add(cls); setTimeout(()=>{el.classList.remove(cls); el.classList.add('idle');},600); }
+function fx(emoji,n=3){
+  const room=$('#room');
+  for(let i=0;i<n;i++){ const s=document.createElement('span'); s.className='fx'; s.textContent=emoji;
+    s.style.left=(40+Math.random()*20)+'%'; s.style.top=(35+Math.random()*20)+'%'; s.style.animationDelay=(i*.12)+'s';
+    room.appendChild(s); setTimeout(()=>s.remove(),1400); }
+}
+function addXp(n){
+  const p=S.pet, before=stageOf(p.xp);
+  // 상태가 너무 나쁘면 성장이 느려짐
+  if(Math.min(p.hunger,p.happy,p.clean) < 15) n = Math.ceil(n/2);
+  p.xp = Math.min(GRAD_XP, p.xp+n);
+  const after=stageOf(p.xp);
+  return after>before ? after : -1;
+}
+function evolveCheck(newStage){
+  if(newStage<0) return;
+  const c=charOf(S.pet);
+  const msg = newStage===1 ? '알에서 말랑 동그라미가 나왔어요!' : newStage===2 ? `동그라미가… ${c.name}(이)가 되었어요!` : `${c.name}(이)가 어른이 되었어요!`;
+  toastEvolve(msg);
+}
+
+function feed(){
+  applyTimeDecay();
+  const p=S.pet;
+  if(S.food<=0){ say('밥이 없어요! 시험에서 정답을 맞혀 보세요 ✏️'); anim('shake'); sfx.wrong(); return; }
+  if(p.hunger>=100){ say('배불러~ 더는 못 먹어!'); anim('shake'); return; }
+  S.food--; p.hunger=clamp(p.hunger+25); p.happy=clamp(p.happy+3);
+  const ns=addXp(2); sfx.eat(); fx('🍙',2); anim('jump'); say(['냠냠!','맛있다~','우물우물…'][rand(3)]);
+  save(); render(); evolveCheck(ns);
+}
+let lastPet=0;
+function petIt(){
+  applyTimeDecay();
+  const p=S.pet, t=now();
+  if(t-lastPet<1200){ return; }
+  lastPet=t;
+  p.happy=clamp(p.happy+8);
+  const ns=addXp(1); sfx.pet(); fx('💗',3); anim('jump'); say(['헤헤~','좋아좋아!','간지러워 ㅎㅎ','더 해 줘~'][rand(4)]);
+  save(); render(); evolveCheck(ns);
+}
+function cleanOne(){
+  const p=S.pet; if(p.poops<=0) return;
+  p.poops--; p.clean=clamp(p.clean+15); sfx.clean(); fx('✨',2);
+  if(p.poops===0){ addXp(2); say('깨끗해졌다!'); }
+  save(); render();
+}
+function cleanAll(){
+  applyTimeDecay();
+  const p=S.pet;
+  if(p.poops===0 && p.clean>=100){ say('이미 반짝반짝해!'); return; }
+  const had=p.poops; p.poops=0; p.clean=clamp(p.clean+15*had+20);
+  const ns=addXp(had?3:1); sfx.clean(); fx('✨',4); anim('jump'); say(had?'개운해~ 고마워!':'뽀득뽀득~');
+  save(); render(); evolveCheck(ns);
+}
+function graduate(){
+  const p=S.pet, c=charOf(p);
+  if(p.xp<GRAD_XP) return;
+  const d=S.dex[c.id] || {count:0, first:new Date().toLocaleDateString('ko-KR')};
+  d.count++; S.dex[c.id]=d;
+  sfx.fanfare(); confetti();
+  showOv(`<img src="${c.party||c.img}" alt=""><h2 style="margin:12px 0 4px">${c.name} 도감 등록!</h2>
+    <div style="color:var(--sub);font-size:14px">${d.count>1?`${d.count}번째로 키웠어요`:'새로운 친구를 만났어요'}<br>이제 새 동그라미 알을 받아요.</div>
+    <button class="btn wide" style="margin-top:14px" onclick="hideOv()">새 알 받기 🥚</button>`);
+  S.pet = newPet(p.gen+1);
+  save(); render(); renderDex();
+}
+function toastEvolve(msg){
+  sfx.fanfare(); confetti(14);
+  const c=charOf(S.pet), st=stageOf(S.pet.xp);
+  const pic = st>=2 ? `<img src="${c.img}" alt="">` : '<div style="font-size:80px">✨</div>';
+  showOv(`${pic}<h2 style="margin:12px 0 4px">성장했어요!</h2><div style="color:var(--sub)">${esc(msg)}</div><button class="btn wide" style="margin-top:14px" onclick="hideOv()">좋아!</button>`);
+}
+function showOv(html){ $('#ovBox').innerHTML=html; $('#ov').classList.add('on'); }
+function hideOv(){ $('#ov').classList.remove('on'); }
+function note(msg){ showOv(`<div style="font-size:16px;font-weight:700;line-height:1.6">${esc(msg)}</div><button class="btn wide" style="margin-top:14px" onclick="hideOv()">확인</button>`); }
+function ask(msg, ok='네'){
+  return new Promise(res=>{
+    showOv(`<div style="font-size:16px;font-weight:700;line-height:1.6">${esc(msg)}</div><div class="row"><button class="btn sky" id="askNo">아니요</button><button class="btn" id="askYes">${esc(ok)}</button></div>`);
+    $('#askNo').onclick=()=>{ hideOv(); res(false); };
+    $('#askYes').onclick=()=>{ hideOv(); res(true); };
+  });
+}
+function confetti(n=26){
+  const em=['🎉','✨','⭐','💖','🎈','🌸'];
+  for(let i=0;i<n;i++){ const s=document.createElement('span'); s.className='confetti'; s.textContent=em[rand(em.length)];
+    s.style.left=Math.random()*100+'vw'; s.style.animationDelay=Math.random()*.8+'s'; s.style.animationDuration=(1.8+Math.random()*1.4)+'s';
+    document.body.appendChild(s); setTimeout(()=>s.remove(),3800); }
+}
+
+/* ================= 시험 ================= */
+let Q=null;
+function rangeWords(){
+  const all=allWords(), r=$('#qRange').value;
+  if(r==='all') return all;
+  if(r==='wrong') return all.filter(w=>{const s=stat(w); return s.w>0 && s.w>=s.c;});
+  if(r==='new') return all.filter(w=>{const s=stat(w); return s.c+s.w===0;});
+  if(r.startsWith('set:')) return all.filter(w=>w.set===r.slice(4));
+  return all;
+}
+function fillRange(){
+  const all=allWords(), sel=$('#qRange'), cur=sel.value;
+  const sets=[...new Set(all.map(w=>w.set))];
+  const wrongN=all.filter(w=>{const s=stat(w); return s.w>0 && s.w>=s.c;}).length;
+  const newN=all.filter(w=>{const s=stat(w); return s.c+s.w===0;}).length;
+  let h=`<option value="all">📚 전체 누적 (${all.length})</option>`;
+  if(newN) h+=`<option value="new">🆕 아직 안 푼 단어 (${newN})</option>`;
+  if(wrongN) h+=`<option value="wrong">❗ 오답노트 (${wrongN})</option>`;
+  sets.slice().reverse().forEach(s=>{ h+=`<option value="set:${esc(s)}">🗂 ${esc(s)} (${all.filter(w=>w.set===s).length})</option>`; });
+  sel.innerHTML=h;
+  if([...sel.options].some(o=>o.value===cur)) sel.value=cur;
+  $('#noWords').style.display = all.length?'none':'block';
+  $('#startBtn').disabled = !all.length;
+}
+function pickWords(list,n){
+  // 많이 틀린 단어·안 푼 단어가 더 자주 나오도록 가중치
+  const items=list.map(w=>{const s=stat(w); const wt=Math.max(.4, 1 + s.w*1.5 - s.c*.4 + (s.c+s.w===0?1:0)); return {w,k:Math.pow(Math.random(),1/wt)};});
+  items.sort((a,b)=>b.k-a.k);
+  return items.slice(0,n).map(x=>x.w);
+}
+function startSet(){
+  const list=rangeWords();
+  if(!list.length){ note('이 범위에는 단어가 없어요.'); return; }
+  let n=+$('#qCount').value || list.length; n=Math.min(n,list.length);
+  const words=pickWords(list,n), all=allWords(), mode=$('#qType').value;
+  Q={items:words.map(w=>makeProblem(w,all,mode)), i:0, correct:0, gained:0, wrongs:[]};
+  $('#quizSetup').style.display='none'; $('#quizEnd').style.display='none'; $('#quizBox').style.display='block';
+  renderQuiz();
+}
+function makeProblem(w,all,mode){
+  let types = mode==='mc' ? ['mc_en','mc_ko'] : mode==='type' ? ['type'] : ['mc_en','mc_ko','type'];
+  const uniqKo=new Set(all.map(x=>x.ko)).size, uniqEn=all.length;
+  if(uniqKo<4) types=types.filter(t=>t!=='mc_en');
+  if(uniqEn<4) types=types.filter(t=>t!=='mc_ko');
+  if(!types.length) types=['type'];
+  const type=types[rand(types.length)];
+  const p={w,type,hint:0,done:false,removed:[]};
+  if(type==='mc_en'){
+    const others=shuffle(all.filter(x=>x.ko!==w.ko).map(x=>x.ko)).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3);
+    p.opts=shuffle([w.ko,...others]); p.ans=w.ko;
+  } else if(type==='mc_ko'){
+    const others=shuffle(all.filter(x=>wid(x)!==wid(w)).map(x=>mainEn(x))).slice(0,3);
+    p.opts=shuffle([mainEn(w),...others]); p.ans=mainEn(w);
+  }
+  return p;
+}
+function renderQuiz(){
+  const p=Q.items[Q.i];
+  $('#qProg').textContent=`${Q.i+1} / ${Q.items.length}`;
+  $('#qScore').textContent=`정답 ${Q.correct}`;
+  $('#qBar').style.width=(Q.i/Q.items.length*100)+'%';
+  $('#qHint').className='hintbox'; $('#qHint').innerHTML='';
+  $('#qFb').className='feedback'; $('#nextBtn').style.display='none'; $('#hintBtn').style.display='block'; $('#hintBtn').disabled=false;
+  if(p.type==='mc_en'){ $('#qAsk').textContent='이 단어의 뜻은?'; $('#qWord').textContent=mainEn(p.w); }
+  else { $('#qAsk').textContent = p.type==='type' ? '영어로 써 보세요' : '알맞은 영어 단어는?'; $('#qWord').textContent=p.w.ko; }
+  const box=$('#qOpts'); box.innerHTML='';
+  if(p.type==='type'){
+    $('#qTypeBox').style.display='flex'; const inp=$('#qInput'); inp.value=''; inp.disabled=false; $('#qSubmit').disabled=false;
+    setTimeout(()=>inp.focus(),50);
+  } else {
+    $('#qTypeBox').style.display='none';
+    p.opts.forEach(o=>{ const b=document.createElement('button'); b.className='opt'; b.textContent=o; b.onclick=()=>answerChoice(o,b); box.appendChild(b); });
+  }
+}
+function blankEx(w){
+  if(!w.ex) return '';
+  let s=w.ex;
+  w.en.split('/').map(x=>x.trim()).filter(Boolean).forEach(e=>{
+    const re=new RegExp(e.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:s|es|ed|d|ing)?(?![a-z])','gi'); s=s.replace(re,'_____');
+  });
+  return s;
+}
+function hint(){
+  const p=Q.items[Q.i]; if(p.done) return;
+  const h=$('#qHint'); h.classList.add('on'); sfx.hint();
+  const ex=blankEx(p.w);
+  if(p.type==='type'){
+    const a=mainEn(p.w); p.hint++;
+    const lines=[];
+    lines.push(`글자 수: <span class="mono">${a.replace(/[a-zA-Z]/g,'_ ')}</span> (${a.replace(/[^a-zA-Z]/g,'').length}글자)`);
+    if(p.hint>=2) lines.push(`첫 글자: <span class="mono">${a[0]}${a.slice(1).replace(/[a-zA-Z]/g,' _')}</span>`);
+    if(p.hint>=3 && ex) lines.push(`예문: ${esc(ex)}`);
+    h.innerHTML=lines.join('<br>');
+    const max = ex?3:2; if(p.hint>=max) $('#hintBtn').disabled=true;
+  } else {
+    // 오답 보기 하나씩 지우기 (최대 2개) — 정답은 절대 알려주지 않음
+    p.hint++;
+    const btns=[...$('#qOpts').children].filter(b=>b.textContent!==p.ans && !b.classList.contains('gone'));
+    if(btns.length>1){ const b=btns[rand(btns.length)]; b.classList.add('gone'); b.disabled=true; }
+    const lines=['틀린 보기 하나를 지웠어요!'];
+    if(p.type==='mc_en' && ex) lines.push(`예문: ${esc(p.w.ex)}`);
+    if(p.type==='mc_ko' && ex) lines.push(`예문: ${esc(ex)}`);
+    h.innerHTML=lines.join('<br>');
+    if(p.hint>=2) $('#hintBtn').disabled=true;
+  }
+}
+function answerChoice(o,btn){
+  const p=Q.items[Q.i]; if(p.done) return;
+  const ok=o===p.ans;
+  [...$('#qOpts').children].forEach(b=>{ b.disabled=true; if(b.textContent===p.ans) b.classList.add('right'); });
+  if(!ok) btn.classList.add('wrong');
+  finishProblem(ok);
+}
+function answerText(){
+  const p=Q.items[Q.i]; if(p.done) return;
+  const v=norm($('#qInput').value); if(!v) return;
+  $('#qInput').disabled=true; $('#qSubmit').disabled=true;
+  finishProblem(answers(p.w).includes(v));
+}
+function finishProblem(ok){
+  const p=Q.items[Q.i]; p.done=true;
+  const k=wid(p.w), s=S.wstat[k]||{c:0,w:0};
+  const fb=$('#qFb'); fb.classList.add('on');
+  S.solved++;
+  if(ok){
+    s.c++; Q.correct++; S.correct++;
+    const pts = p.hint ? 5 : 10;
+    S.score+=pts; S.food++; Q.gained+=pts;
+    applyTimeDecay();
+    const ns=addXp(pts); if(ns>=0) Q.evolved=ns;
+    S.pet.happy=clamp(S.pet.happy+1);
+    sfx.correct();
+    fb.className='feedback on good';
+    fb.innerHTML=`⭕ 정답! +${pts}점 · 🍙+1<br><span style="font-weight:600">${esc(p.w.en)} = ${esc(p.w.ko)}</span>`;
+  } else {
+    s.w++; s.lw=now(); Q.wrongs.push(p.w);
+    sfx.wrong();
+    fb.className='feedback on bad';
+    fb.innerHTML=`❌ 아쉬워요!<br><span style="font-weight:600">정답: ${esc(p.w.en)} = ${esc(p.w.ko)}</span>${p.w.ex?`<br><span style="font-weight:500;font-size:13px">${esc(p.w.ex)}</span>`:''}`;
+  }
+  S.wstat[k]=s; save();
+  $('#qScore').textContent=`정답 ${Q.correct}`;
+  $('#hintBtn').style.display='none';
+  const nb=$('#nextBtn'); nb.style.display='block'; nb.textContent = Q.i+1<Q.items.length?'다음 ▶':'결과 보기 🏁'; nb.focus();
+}
+function nextProblem(){
+  Q.i++;
+  if(Q.i>=Q.items.length) return finishSet();
+  renderQuiz();
+}
+function finishSet(){
+  const n=Q.items.length, rate=Math.round(Q.correct/n*100);
+  let bonus=0;
+  if(rate>=80 && n>=5){ bonus=20; S.score+=bonus; S.food+=2; const ns=addXp(bonus); if(ns>=0) Q.evolved=ns; }
+  save();
+  const c=charOf(S.pet);
+  const pic = stageOf(S.pet.xp)>=2 ? `<img class="studyimg" src="${rate>=60?c.img:(c.sad||c.img)}" alt="">` : '<div class="mini"><div class="blob"><span class="e l"></span><span class="e r"></span><span class="c l"></span><span class="c r"></span><span class="m"></span></div></div>';
+  $('#quizBox').style.display='none';
+  const e=$('#quizEnd'); e.style.display='block';
+  e.innerHTML=`<div style="text-align:center">${pic}
+    <h2 style="margin:6px 0">${rate>=90?'완벽해요! 🎉':rate>=70?'잘했어요! 👏':rate>=40?'조금만 더! 💪':'다시 해 보자! 🌱'}</h2>
+    <div style="font-size:15px;line-height:1.8">정답 <b>${Q.correct}</b> / ${n} (${rate}%)<br>얻은 점수 <b>+${Q.gained+bonus}</b> · 얻은 밥 🍙 <b>+${Q.correct+(bonus?2:0)}</b>${bonus?'<br>🎁 80% 이상 보너스 +20점, 🍙+2':''}</div></div>
+    ${Q.wrongs.length?`<div class="grp">❗ 틀린 단어</div><ul class="wl">${Q.wrongs.map(w=>`<li><span class="en">${esc(w.en)}</span><span>${esc(w.ko)}</span></li>`).join('')}</ul>`:''}
+    <div class="row">${Q.wrongs.length?'<button class="btn yel" id="retryWrong">틀린 것만 다시</button>':''}<button class="btn sky" id="backSetup">처음으로</button></div>
+    <button class="btn wide" style="margin-top:8px" onclick="showTab('home')">🏠 밥 주러 가기</button>`;
+  if(Q.wrongs.length) $('#retryWrong').onclick=()=>{ const all=allWords(), mode=$('#qType').value; Q={items:shuffle(Q.wrongs).map(w=>makeProblem(w,all,mode)),i:0,correct:0,gained:0,wrongs:[]}; e.style.display='none'; $('#quizBox').style.display='block'; renderQuiz(); };
+  $('#backSetup').onclick=()=>{ e.style.display='none'; $('#quizSetup').style.display='block'; fillRange(); };
+  sfx.fanfare(); if(rate>=80) confetti();
+  if(Q.evolved>=0 && Q.evolved!==undefined){ const ns=Q.evolved; setTimeout(()=>evolveCheck(ns),900); }
+  render();
+}
+
+/* ================= 단어장 ================= */
+function renderWords(){
+  const all=allWords(), q=norm($('#wSearch').value||'');
+  $('#wTotal').textContent=`(${all.length}개)`;
+  const sets=[...new Set(all.map(w=>w.set))].reverse();
+  let h='';
+  sets.forEach(s=>{
+    const ws=all.filter(w=>w.set===s && (!q || norm(w.en).includes(q) || w.ko.includes(q)));
+    if(!ws.length) return;
+    const photoIds=[...new Set(ws.filter(w=>w.src==='photo').map(w=>w.setId))];
+    h+=`<div class="grp">🗂 ${esc(s)} · ${ws.length}개${photoIds.length?` <button class="x" data-delset="${esc(photoIds.join(','))}" title="묶음 지우기">묶음 삭제 ✕</button>`:''}</div><ul class="wl">`;
+    ws.forEach(w=>{ const st=stat(w);
+      h+=`<li><span><span class="en">${esc(w.en)}</span> <span>${esc(w.ko)}</span></span><span class="st">⭕${st.c} ❌${st.w}${w.src==='custom'?` <button class="x" data-del="${esc(wid(w))}">✕</button>`:''}</span></li>`; });
+    h+='</ul>';
+  });
+  $('#wList').innerHTML = h || '<div class="empty">아직 단어가 없어요.<br>단어장 사진을 보내 주세요 📷</div>';
+  $('#wList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ if(!await ask('이 단어를 지울까요?','지우기')) return; S.custom=S.custom.filter(w=>wid(w)!==b.dataset.del); save(); renderWords(); fillRange(); });
+  $('#wList').querySelectorAll('[data-delset]').forEach(b=>b.onclick=async()=>{
+    if(!await ask('사진으로 추가한 이 묶음을 통째로 지울까요? (푼 기록은 남아요)','지우기')) return;
+    const ids=b.dataset.delset.split(',');
+    SETS=SETS.filter(s=>!ids.includes(s.id)); lsSave();
+    for(const id of ids){ try{ await delSetCloud(id); }catch(e){} }
+    renderWords(); fillRange();
+  });
+}
+function addWord(){
+  const en=$('#wEn').value.trim(), ko=$('#wKo').value.trim(), ex=$('#wEx').value.trim();
+  if(!en||!ko){ note('영어와 뜻을 모두 써 주세요.'); return; }
+  S.custom=S.custom.filter(w=>wid(w)!==en.toLowerCase());
+  S.custom.push({en,ko,ex}); save();
+  $('#wEn').value=$('#wKo').value=$('#wEx').value=''; $('#wEn').focus();
+  renderWords(); fillRange(); sfx.pet();
+}
+
+/* ================= 사진으로 단어 추가 ================= */
+let PHOTOS=[], FOUND=[], SAMPLE=null;
+const READ_PROMPT = `이 사진은 한국 학생의 영어 교재/단어장 페이지입니다. 인쇄된 표제어(영어 단어나 표현)를 모두 찾아 한국어 뜻, 예문과 함께 뽑아 주세요.
+규칙:
+- 학생이 손으로 쓴 메모(한글 발음, 낙서 등)는 무시합니다.
+- 품사 표시(명, 동, 형 등)와 유의어(유) 표시는 빼고, 뜻만 씁니다. 뜻이 여러 개면 쉼표로 이어 씁니다.
+- 예문에 빈칸(____)이 있으면 표제어를 알맞은 형태로 넣어 완성된 영어 문장으로 씁니다. 한국어 해석은 넣지 않습니다. 예문이 없으면 빈 문자열.
+- 표제어에 "~"가 있으면 빼고 씁니다 (예: "How about ~?" → "How about").
+- 사진에 보이는 순서대로.
+JSON 배열만 출력하세요. 다른 말은 쓰지 마세요: [{"en":"curious","ko":"호기심이 많은","ex":"I am curious about all kinds of animals."}]
+단어가 없으면 [] 를 출력하세요.`;
+async function shrink(file){
+  try{
+    const bmp=await createImageBitmap(file);
+    const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85));
+  }catch(e){ return file; }
+}
+function onPick(files){
+  PHOTOS=PHOTOS.concat([...files].filter(f=>f.type.startsWith('image/'))).slice(0,6);
+  $('#thumbs').innerHTML=''; PHOTOS.forEach(f=>{ const i=document.createElement('img'); i.src=URL.createObjectURL(f); $('#thumbs').appendChild(i); });
+  $('#readBtn').style.display=PHOTOS.length?'block':'none';
+  $('#readStatus').textContent=PHOTOS.length?`사진 ${PHOTOS.length}장 준비됐어요.`:'';
+}
+async function readPhotos(){
+  if(!SAMPLE||!PHOTOS.length) return;
+  const btn=$('#readBtn'); btn.disabled=true;
+  FOUND=[];
+  try{
+    for(let i=0;i<PHOTOS.length;i++){
+      $('#readStatus').textContent=`📖 ${i+1}/${PHOTOS.length}번째 사진을 읽는 중… (10~30초)`;
+      const blob=await shrink(PHOTOS[i]);
+      const out=await SAMPLE.json(READ_PROMPT,{images:[blob], modelTier:'default'});
+      const arr=Array.isArray(out)?out:(out&&Array.isArray(out.words)?out.words:[]);
+      arr.forEach(w=>{ if(w&&typeof w.en==='string'&&typeof w.ko==='string'&&w.en.trim()&&w.ko.trim()) FOUND.push({en:w.en.trim(),ko:w.ko.trim(),ex:typeof w.ex==='string'?w.ex.trim():''}); });
+    }
+  }catch(e){
+    const m = e&&e.code==='rate_limited' ? '잠시 후에 다시 해 주세요 (요청이 너무 많아요).' : e&&e.code==='not_granted' ? 'Claude 사용 허락이 필요해요. 다시 눌러서 허락해 주세요.' : '사진을 읽지 못했어요. 다시 해 볼까요?';
+    $('#readStatus').textContent='⚠️ '+m;
+    if(!FOUND.length){ btn.disabled=false; return; }
+  }
+  btn.disabled=false;
+  // 중복 제거
+  const seen=new Set(); FOUND=FOUND.filter(w=>{const k=w.en.toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true;});
+  if(!FOUND.length){ $('#readStatus').textContent='단어를 찾지 못했어요. 더 밝고 반듯하게 찍어 볼까요?'; return; }
+  const exist=new Set(allWords().map(wid));
+  const d=new Date();
+  $('#setName').value=`${d.getMonth()+1}/${d.getDate()} 사진 단어`;
+  $('#pList').innerHTML=FOUND.map((w,i)=>`<div class="prow"><input type="checkbox" data-i="${i}" ${exist.has(w.en.toLowerCase())?'':'checked'}><input type="text" data-en="${i}" value="${esc(w.en)}"><input type="text" data-ko="${i}" value="${esc(w.ko)}"></div>${exist.has(w.en.toLowerCase())?'<div class="status" style="margin:0 0 0 34px">↑ 이미 있는 단어</div>':''}`).join('');
+  $('#readStatus').textContent=`단어 ${FOUND.length}개를 찾았어요! 확인하고 저장해 주세요.`;
+  $('#preview').style.display='block';
+}
+async function savePhotos(){
+  const words=[];
+  $('#pList').querySelectorAll('input[type=checkbox]').forEach(cb=>{ if(!cb.checked) return; const i=+cb.dataset.i;
+    const en=$(`[data-en="${i}"]`).value.trim(), ko=$(`[data-ko="${i}"]`).value.trim();
+    if(en&&ko) words.push({en,ko,ex:FOUND[i].ex||''}); });
+  if(!words.length){ note('저장할 단어를 하나 이상 체크해 주세요.'); return; }
+  const set={id:now().toString(36)+rand(1e4).toString(36), name:$('#setName').value.trim()||'사진 단어', at:now(), words};
+  SETS.push(set); lsSave();
+  $('#pSave').disabled=true;
+  try{ await saveSetCloud(set); }catch(e){ note('이 기기에는 저장했지만 클라우드 저장에 실패했어요. 다음에 앱을 열면 다시 올려요.'); }
+  $('#pSave').disabled=false;
+  resetPhotos();
+  $('#readStatus').textContent=`✅ "${set.name}" ${words.length}개 저장 완료! 시험 탭에서 바로 풀 수 있어요.`;
+  sfx.correct(); renderWords(); fillRange();
+}
+function resetPhotos(){ PHOTOS=[]; FOUND=[]; $('#thumbs').innerHTML=''; $('#readBtn').style.display='none'; $('#preview').style.display='none'; $('#readStatus').textContent=''; $('#camIn').value=''; $('#albIn').value=''; }
+async function initSample(){
+  $('#photoCard').style.display='none';
+  if(!window.claude||!claude.use) return;
+  try{
+    const s=await claude.use('sample'); if(!s) return;
+    const lim=await s.limits(); if(!lim||!lim.images) return;
+    SAMPLE=s; $('#photoCard').style.display='block';
+  }catch(e){}
+}
+
+/* ---- 붙여넣기 추가 ---- */
+const COPY_ASK = `이 사진의 영어 교재에 인쇄된 표제어(영어 단어·표현)를 모두 찾아서, 한 줄에 하나씩 "영어 | 한국어 뜻 | 영어 예문" 형식으로만 써 줘.
+- 손글씨 메모(발음 등)는 무시
+- 품사(명/동/형)와 유의어 표시는 빼고 뜻만, 뜻이 여러 개면 쉼표로
+- 예문의 빈칸은 표제어를 넣어서 완성된 문장으로, 한국어 해석은 빼고
+- "~" 는 빼고 (How about ~? → How about)
+- 다른 설명 없이 목록만`;
+function parsePaste(t){
+  t=t.trim(); if(!t) return [];
+  if(t.startsWith('[')){ try{ return JSON.parse(t).filter(w=>w&&w.en&&w.ko).map(w=>({en:String(w.en).trim(),ko:String(w.ko).trim(),ex:String(w.ex||'').trim()})); }catch(e){} }
+  return t.split(/\r?\n/).map(l=>l.replace(/^\s*(\d+[.)]|[-*•])\s*/,'').trim()).filter(Boolean).map(l=>{
+    let p = l.includes('|') ? l.split('|') : l.includes('\t') ? l.split('\t') : l.split(/\s[-–—:]\s/);
+    p=p.map(s=>s.trim().replace(/^`|`$/g,''));
+    return {en:p[0]||'', ko:p[1]||'', ex:p.slice(2).join(' ').trim()};
+  }).filter(w=>w.en&&w.ko&&/[a-zA-Z]/.test(w.en));
+}
+function pasteAdd(){
+  const words=parsePaste($('#pasteBox').value);
+  if(!words.length){ note('단어를 찾지 못했어요. "영어 | 뜻 | 예문" 형식인지 확인해 주세요.'); return; }
+  const set={id:now().toString(36)+rand(1e4).toString(36), name:$('#pasteName').value.trim()||defaultSetName(), at:now(), words};
+  SETS.push(set); lsSave(); saveSetCloud(set).catch(()=>{});
+  $('#pasteBox').value=''; $('#pasteName').value='';
+  $('#pasteStatus').textContent=`✅ "${set.name}" ${words.length}개 추가 완료! 시험 탭에서 바로 풀 수 있어요.`;
+  sfx.correct(); renderWords(); fillRange();
+}
+function defaultSetName(){ const d=new Date(); return `${d.getMonth()+1}/${d.getDate()} 단어`; }
+
+/* ================= 도감 ================= */
+function renderDex(){
+  const got=Object.keys(S.dex).length;
+  $('#dexCount').textContent=`${got} / ${CHARS.length}`;
+  $('#dexGrid').innerHTML=CHARS.map(c=>{ const d=S.dex[c.id];
+    return `<div class="dexc">${d?`<div class="pic"><img src="${c.img}" alt=""></div>`:'<div class="pic lock">?</div>'}
+      <div class="nm">${d?esc(c.name):'???'}</div><div class="meta">${d?`${d.count}번 키움 · ${esc(d.first)}`:'아직 못 만났어요'}</div></div>`; }).join('');
+}
+
+/* ================= 탭 ================= */
+function showTab(t){
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on', s.id==='tab-'+t));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
+  if(t==='home'){ applyTimeDecay(); render(); say(moodLine(S.pet)); }
+  if(t==='quiz' && $('#quizBox').style.display==='none' && $('#quizEnd').style.display==='none') fillRange();
+  if(t==='words') renderWords();
+  if(t==='dex') renderDex();
+  window.scrollTo(0,0);
+}
+
+/* ================= 시작 ================= */
+load(); applyTimeDecay(); render(); say(moodLine(S.pet)); fillRange();
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('#feedBtn').onclick=feed; $('#petBtn').onclick=petIt; $('#cleanBtn').onclick=cleanAll; $('#petWrap').onclick=petIt;
+$('#gradBtn').onclick=graduate;
+$('#soundBtn').onclick=()=>{ S.sound=!S.sound; save(); renderBars(); };
+$('#startBtn').onclick=startSet; $('#hintBtn').onclick=hint; $('#nextBtn').onclick=nextProblem;
+$('#qSubmit').onclick=answerText;
+$('#qInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const p=Q&&Q.items[Q.i]; if(p&&p.done) nextProblem(); else answerText(); }});
+$('#wAdd').onclick=addWord; $('#wSearch').oninput=renderWords;
+$('#camIn').onchange=e=>onPick(e.target.files); $('#albIn').onchange=e=>onPick(e.target.files);
+$('#pasteAdd').onclick=pasteAdd;
+$('#copyAsk').onclick=async()=>{ try{ await navigator.clipboard.writeText(COPY_ASK); $('#copyAsk').textContent='✅ 복사됐어요! Claude 앱에 사진과 함께 붙여 넣으세요'; }catch(e){ note(COPY_ASK); } };
+$('#readBtn').onclick=readPhotos; $('#pSave').onclick=savePhotos; $('#pCancel').onclick=resetPhotos;
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ clearTimeout(cTimer); cloudFlush(); } else { applyTimeDecay(); render(); } });
+initSample(); initCloud();
+$('#ov').onclick=e=>{ if(e.target.id==='ov') hideOv(); };
+setInterval(()=>{ applyTimeDecay(); renderBars(); if(S.pet.poops!==document.querySelectorAll('.poop').length) renderPet(); },30000);
+</script>
+</body>
+</html>
