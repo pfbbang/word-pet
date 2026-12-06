@@ -204,7 +204,14 @@ label.lb{display:block;font-size:13px;font-weight:800;color:var(--sub);margin:8p
       <div class="card" id="photoCard">
         <b>📷 단어장 사진으로 추가</b>
         <div class="status" id="photoHint">교재나 단어장 페이지를 찍으면 Claude가 단어·뜻·예문을 읽어 와요. 여러 장도 한 번에 돼요.</div>
-        <div class="upbtns">
+        <details id="readerBox" style="margin-top:8px">
+          <summary style="font-size:13px;font-weight:800;color:var(--sub);cursor:pointer">⚙️ 사진 읽기 연결 (부모님용)</summary>
+          <label class="lb">사진 읽기 서버 주소</label><input class="inp" id="rUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+          <label class="lb">가족 비밀번호</label><input class="inp" id="rPin" type="password" autocomplete="off">
+          <button class="btn mint wide" id="rSave" style="margin-top:10px">연결 확인하고 저장</button>
+          <div class="status" id="rStatus"></div>
+        </details>
+        <div class="upbtns" id="upBtns">
           <label class="btn yel" style="text-align:center">📷 사진 찍기<input type="file" accept="image/*" capture="environment" id="camIn" hidden></label>
           <label class="btn sky" style="text-align:center">🖼 앨범에서<input type="file" accept="image/*" multiple id="albIn" hidden></label>
         </div>
@@ -778,20 +785,54 @@ function onPick(files){
   $('#readBtn').style.display=PHOTOS.length?'block':'none';
   $('#readStatus').textContent=PHOTOS.length?`사진 ${PHOTOS.length}장 준비됐어요.`:'';
 }
+/* 사진 읽기 서버 (구글 앱스 스크립트) — 키는 서버에만 있고, 이 폰에는 주소와 가족 비밀번호만 저장 */
+let READER=null;
+try{ READER=JSON.parse(localStorage.getItem(KEY+'_reader')); }catch(e){ READER=null; }
+async function readerCall(body){
+  const r=await fetch(READER.url,{method:'POST',body:JSON.stringify({...body,pin:READER.pin})});
+  const j=await r.json();
+  if(j.error) throw {code:j.error, message:j.message};
+  return j;
+}
+function blobToB64(b){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.onerror=rej; fr.readAsDataURL(b); }); }
+async function readOne(blob){
+  if(READER){
+    const j=await readerCall({image:await blobToB64(blob), mediaType:blob.type||'image/jpeg'});
+    return j.words||[];
+  }
+  return await SAMPLE.json(READ_PROMPT,{images:[blob], modelTier:'default'});
+}
+async function saveReader(){
+  const url=$('#rUrl').value.trim(), pin=$('#rPin').value.trim();
+  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){ $('#rStatus').textContent='⚠️ 구글 앱스 스크립트 웹 앱 주소(https://script.google.com/...)를 넣어 주세요.'; return; }
+  if(!pin){ $('#rStatus').textContent='⚠️ 가족 비밀번호를 넣어 주세요.'; return; }
+  $('#rStatus').textContent='연결 확인 중…';
+  const prev=READER; READER={url,pin};
+  try{ await readerCall({ping:true}); localStorage.setItem(KEY+'_reader',JSON.stringify(READER)); $('#rStatus').textContent='✅ 연결됐어요! 이제 사진을 찍어 보세요.'; $('#rPin').value=''; updatePhotoUI(); }
+  catch(e){ READER=prev; $('#rStatus').textContent='⚠️ '+(e&&e.message?e.message:'연결하지 못했어요. 주소를 확인해 주세요.'); }
+}
+function updatePhotoUI(){
+  const ready=!!(READER||SAMPLE);
+  $('#upBtns').style.display=ready?'grid':'none';
+  $('#readerBox').style.display=SAMPLE?'none':'block';
+  if(!ready) $('#photoHint').textContent='처음 한 번, 아래 "사진 읽기 연결"에 서버 주소와 가족 비밀번호를 넣으면 사진으로 단어를 추가할 수 있어요.';
+  else $('#photoHint').textContent='교재나 단어장 페이지를 찍으면 AI가 단어·뜻·예문을 읽어 와요. 여러 장도 한 번에 돼요.';
+  if(READER){ $('#rUrl').value=READER.url; }
+}
 async function readPhotos(){
-  if(!SAMPLE||!PHOTOS.length) return;
+  if(!(SAMPLE||READER)||!PHOTOS.length) return;
   const btn=$('#readBtn'); btn.disabled=true;
   FOUND=[];
   try{
     for(let i=0;i<PHOTOS.length;i++){
       $('#readStatus').textContent=`📖 ${i+1}/${PHOTOS.length}번째 사진을 읽는 중… (10~30초)`;
       const blob=await shrink(PHOTOS[i]);
-      const out=await SAMPLE.json(READ_PROMPT,{images:[blob], modelTier:'default'});
+      const out=await readOne(blob);
       const arr=Array.isArray(out)?out:(out&&Array.isArray(out.words)?out.words:[]);
       arr.forEach(w=>{ if(w&&typeof w.en==='string'&&typeof w.ko==='string'&&w.en.trim()&&w.ko.trim()) FOUND.push({en:w.en.trim(),ko:w.ko.trim(),ex:typeof w.ex==='string'?w.ex.trim():''}); });
     }
   }catch(e){
-    const m = e&&e.code==='rate_limited' ? '잠시 후에 다시 해 주세요 (요청이 너무 많아요).' : e&&e.code==='not_granted' ? 'Claude 사용 허락이 필요해요. 다시 눌러서 허락해 주세요.' : '사진을 읽지 못했어요. 다시 해 볼까요?';
+    const m = e&&e.code==='rate_limited' ? '잠시 후에 다시 해 주세요 (요청이 너무 많아요).' : e&&e.code==='not_granted' ? 'Claude 사용 허락이 필요해요. 다시 눌러서 허락해 주세요.' : (READER&&e&&e.message) ? e.message : '사진을 읽지 못했어요. 다시 해 볼까요?';
     $('#readStatus').textContent='⚠️ '+m;
     if(!FOUND.length){ btn.disabled=false; return; }
   }
@@ -823,12 +864,12 @@ async function savePhotos(){
 }
 function resetPhotos(){ PHOTOS=[]; FOUND=[]; $('#thumbs').innerHTML=''; $('#readBtn').style.display='none'; $('#preview').style.display='none'; $('#readStatus').textContent=''; $('#camIn').value=''; $('#albIn').value=''; }
 async function initSample(){
-  $('#photoCard').style.display='none';
+  updatePhotoUI();
   if(!window.claude||!claude.use) return;
   try{
     const s=await claude.use('sample'); if(!s) return;
     const lim=await s.limits(); if(!lim||!lim.images) return;
-    SAMPLE=s; $('#photoCard').style.display='block';
+    SAMPLE=s; updatePhotoUI();
   }catch(e){}
 }
 
@@ -890,7 +931,7 @@ $('#qSubmit').onclick=answerText;
 $('#qInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const p=Q&&Q.items[Q.i]; if(p&&p.done) nextProblem(); else answerText(); }});
 $('#wAdd').onclick=addWord; $('#wSearch').oninput=renderWords;
 $('#camIn').onchange=e=>onPick(e.target.files); $('#albIn').onchange=e=>onPick(e.target.files);
-$('#pasteAdd').onclick=pasteAdd;
+$('#pasteAdd').onclick=pasteAdd; $('#rSave').onclick=saveReader;
 $('#copyAsk').onclick=async()=>{ try{ await navigator.clipboard.writeText(COPY_ASK); $('#copyAsk').textContent='✅ 복사됐어요! Claude 앱에 사진과 함께 붙여 넣으세요'; }catch(e){ note(COPY_ASK); } };
 $('#readBtn').onclick=readPhotos; $('#pSave').onclick=savePhotos; $('#pCancel').onclick=resetPhotos;
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ clearTimeout(cTimer); cloudFlush(); } else { applyTimeDecay(); render(); } });
