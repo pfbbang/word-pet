@@ -45,10 +45,15 @@ function findSettings() {
   Object.keys(all).forEach(function (name) {
     const n = name.replace(/[\s_-]/g, '').toUpperCase();
     const v = String(all[name]).trim();
+    const vn = v.replace(/[\s_-]/g, '').toUpperCase();
     if (!key && (v.indexOf('sk-ant-') === 0 || n === 'ANTHROPICAPIKEY' || n === 'APIKEY')) key = v;
+    else if (!key && name.trim().indexOf('sk-ant-') === 0) key = name.trim();   // 이름 칸과 값 칸을 바꿔 넣은 경우
     else if (!pin && n.indexOf('PIN') >= 0) pin = v;
+    else if (!pin && vn.indexOf('PIN') >= 0) pin = name.trim();                  // 이름·값을 바꿔 넣은 경우
   });
-  return { key: key, pin: pin, names: Object.keys(all) };
+  // 응답에 키가 새지 않도록 sk-ant- 로 시작하는 이름은 가려서 돌려줌
+  const names = Object.keys(all).map(function (nm) { return nm.trim().indexOf('sk-ant-') === 0 ? '(키 모양의 이름)' : nm; });
+  return { key: key, pin: pin, names: names };
 }
 
 // 편집기에서 이 함수를 골라 ▶실행 하면, 설정 상태가 실행 로그에 나와요 (키 값은 보여주지 않아요)
