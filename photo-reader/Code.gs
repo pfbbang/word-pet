@@ -38,13 +38,37 @@ const SCHEMA = {
   additionalProperties: false
 };
 
+// 속성 이름에 띄어쓰기·소문자·오타가 있어도 찾아냄
+function findSettings() {
+  const all = PropertiesService.getScriptProperties().getProperties();
+  let key = null, pin = null;
+  Object.keys(all).forEach(function (name) {
+    const n = name.replace(/[\s_-]/g, '').toUpperCase();
+    const v = String(all[name]).trim();
+    if (!key && (v.indexOf('sk-ant-') === 0 || n === 'ANTHROPICAPIKEY' || n === 'APIKEY')) key = v;
+    else if (!pin && n.indexOf('PIN') >= 0) pin = v;
+  });
+  return { key: key, pin: pin, names: Object.keys(all) };
+}
+
+// 편집기에서 이 함수를 골라 ▶실행 하면, 설정 상태가 실행 로그에 나와요 (키 값은 보여주지 않아요)
+function checkSetup() {
+  const s = findSettings();
+  console.log('저장된 속성 이름: ' + (s.names.length ? s.names.join(', ') : '(없음)'));
+  console.log('API 키: ' + (s.key ? (s.key.indexOf('sk-ant-') === 0 ? '찾음 (sk-ant-…)' : '찾았지만 sk-ant- 로 시작하지 않아요') : '못 찾음'));
+  console.log('가족 비밀번호(APP_PIN): ' + (s.pin ? '찾음' : '못 찾음'));
+}
+
 function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents);
     const props = PropertiesService.getScriptProperties();
-    const key = props.getProperty('ANTHROPIC_API_KEY');
-    const pin = props.getProperty('APP_PIN');
-    if (!key || !pin) return out({ error: 'setup', message: '스크립트 속성에 ANTHROPIC_API_KEY 와 APP_PIN 을 넣어 주세요.' });
+    const s = findSettings();
+    const key = s.key, pin = s.pin;
+    if (!key || !pin) {
+      const miss = [!key ? 'API 키(ANTHROPIC_API_KEY)' : null, !pin ? '가족 비밀번호(APP_PIN)' : null].filter(Boolean).join(', ');
+      return out({ error: 'setup', message: '서버에서 ' + miss + ' 을(를) 못 찾았어요. 지금 저장된 속성: ' + (s.names.join(', ') || '없음') });
+    }
     if (String(req.pin || '') !== pin) return out({ error: 'pin', message: '가족 비밀번호가 맞지 않아요.' });
     if (req.ping) return out({ ok: true });
 
