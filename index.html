@@ -177,7 +177,7 @@ label.lb{display:block;font-size:13px;font-weight:800;color:var(--sub);margin:8p
         <label class="lb">시험 범위</label>
         <select id="qRange"></select>
         <label class="lb">문제 수</label>
-        <select id="qCount"><option>10</option><option>15</option><option>20</option><option value="0">범위 전체</option></select>
+        <select id="qCount"><option value="-1" selected>🔁 끝없이 반복 (틀린 단어는 다시 나와요)</option><option>10</option><option>15</option><option>20</option><option value="0">범위 전체 한 번</option></select>
         <label class="lb">문제 유형</label>
         <select id="qType"><option value="mix">섞어서 (객관식 + 직접 입력)</option><option value="mc">객관식만</option><option value="type">직접 입력만</option></select>
         <button class="btn wide" id="startBtn" style="margin-top:14px">✏️ 시험 시작</button>
@@ -195,6 +195,7 @@ label.lb{display:block;font-size:13px;font-weight:800;color:var(--sub);margin:8p
           <button class="btn yel" id="hintBtn">💡 힌트</button>
           <button class="btn sky" id="nextBtn" style="display:none">다음 ▶</button>
         </div>
+        <button class="btn wide" id="stopBtn" style="display:none;margin-top:8px;background:#f3ece4;box-shadow:0 3px 0 #e2d6c8">🏁 그만하고 결과 보기</button>
       </div>
       <div class="card" id="quizEnd" style="display:none"></div>
     </section>
@@ -227,7 +228,7 @@ label.lb{display:block;font-size:13px;font-weight:800;color:var(--sub);margin:8p
       </div>
       <div class="card">
         <b>📋 붙여넣기로 한 번에 추가</b>
-        <div class="status">한 줄에 한 단어씩 <b>영어 | 뜻 | 예문</b> 으로 붙여 넣어요. (예문은 없어도 돼요)<br>
+        <div class="status">한 줄에 한 단어씩 <b>영어, 뜻, 예문</b> 순서로 써요. 쉼표·띄어쓰기·| 아무거나 괜찮아요. (예문은 없어도 돼요)<br>
         단어장 사진을 Claude 앱에 보내면서 아래 버튼으로 복사한 부탁 문장을 같이 보내면, 이 형식으로 만들어 줘요.</div>
         <button class="btn sky wide" id="copyAsk" style="margin-top:8px">📎 Claude에게 보낼 부탁 문장 복사</button>
         <textarea class="inp" id="pasteBox" rows="6" style="margin-top:8px;font-family:inherit" placeholder="curious | 호기심이 많은 | I am curious about animals.&#10;goal | 목표 | What is a goal in your life?"></textarea>
@@ -268,7 +269,7 @@ label.lb{display:block;font-size:13px;font-weight:800;color:var(--sub);margin:8p
 
 <div class="ov" id="ov"><div class="box" id="ovBox"></div></div>
 
-<script src="words.js"></script>
+<script>document.write('<script src="words.js?t='+Date.now()+'"><\/script>');</script>
 <script>
 /* ================= 설정 ================= */
 const CHARS = [
@@ -586,9 +587,12 @@ function pickWords(list,n){
 function startSet(){
   const list=rangeWords();
   if(!list.length){ note('이 범위에는 단어가 없어요.'); return; }
-  let n=+$('#qCount').value || list.length; n=Math.min(n,list.length);
+  const endless = $('#qCount').value==='-1';
+  let n=endless ? list.length : (+$('#qCount').value || list.length); n=Math.min(n,list.length);
   const words=pickWords(list,n), all=allWords(), mode=$('#qType').value;
-  Q={items:words.map(w=>makeProblem(w,all,mode)), i:0, correct:0, gained:0, wrongs:[]};
+  Q={items:words.map(w=>makeProblem(w,all,mode)), i:0, correct:0, gained:0, wrongs:[], answered:0,
+     endless, list, mode, round:1, roundStart:0};
+  $('#stopBtn').style.display = endless ? 'block' : 'none';
   $('#quizSetup').style.display='none'; $('#quizEnd').style.display='none'; $('#quizBox').style.display='block';
   renderQuiz();
 }
@@ -611,9 +615,15 @@ function makeProblem(w,all,mode){
 }
 function renderQuiz(){
   const p=Q.items[Q.i];
-  $('#qProg').textContent=`${Q.i+1} / ${Q.items.length}`;
+  if(Q.endless){
+    const len=Q.items.length-Q.roundStart;
+    $('#qProg').textContent=`🔁 ${Q.round}바퀴 · ${Q.i-Q.roundStart+1} / ${len}`;
+    $('#qBar').style.width=((Q.i-Q.roundStart)/len*100)+'%';
+  } else {
+    $('#qProg').textContent=`${Q.i+1} / ${Q.items.length}`;
+    $('#qBar').style.width=(Q.i/Q.items.length*100)+'%';
+  }
   $('#qScore').textContent=`정답 ${Q.correct}`;
-  $('#qBar').style.width=(Q.i/Q.items.length*100)+'%';
   $('#qHint').className='hintbox'; $('#qHint').innerHTML='';
   $('#qFb').className='feedback'; $('#nextBtn').style.display='none'; $('#hintBtn').style.display='block'; $('#hintBtn').disabled=false;
   if(p.type==='mc_en'){ $('#qAsk').textContent='이 단어의 뜻은?'; $('#qWord').textContent=mainEn(p.w); }
@@ -673,8 +683,10 @@ function answerText(){
   finishProblem(answers(p.w).includes(v));
 }
 function finishProblem(ok){
-  const p=Q.items[Q.i]; p.done=true;
+  const p=Q.items[Q.i]; p.done=true; Q.answered++;
   const k=wid(p.w), s=S.wstat[k]||{c:0,w:0};
+  // 반복 모드: 틀린 단어는 4문제 뒤에 다시 나옴
+  if(Q.endless && !ok){ Q.items.splice(Math.min(Q.i+4, Q.items.length), 0, makeProblem(p.w, allWords(), Q.mode)); }
   const fb=$('#qFb'); fb.classList.add('on');
   S.solved++;
   if(ok){
@@ -696,15 +708,28 @@ function finishProblem(ok){
   S.wstat[k]=s; save();
   $('#qScore').textContent=`정답 ${Q.correct}`;
   $('#hintBtn').style.display='none';
-  const nb=$('#nextBtn'); nb.style.display='block'; nb.textContent = Q.i+1<Q.items.length?'다음 ▶':'결과 보기 🏁'; nb.focus();
+  const nb=$('#nextBtn'); nb.style.display='block'; nb.textContent = (Q.endless || Q.i+1<Q.items.length)?'다음 ▶':'결과 보기 🏁'; nb.focus();
 }
 function nextProblem(){
   Q.i++;
-  if(Q.i>=Q.items.length) return finishSet();
+  if(Q.i>=Q.items.length){
+    if(!Q.endless) return finishSet();
+    // 한 바퀴 끝 → 누적 단어로 새 바퀴 (많이 틀린 단어가 앞쪽에)
+    Q.round++; Q.roundStart=Q.i;
+    const list=rangeWords(); const ws=pickWords(list.length?list:Q.list, (list.length?list:Q.list).length);
+    ws.forEach(w=>Q.items.push(makeProblem(w, allWords(), Q.mode)));
+    say(`${Q.round}바퀴째! 화이팅!`); sfx.fanfare();
+  }
   renderQuiz();
 }
+function stopEndless(){
+  if(!Q) return;
+  if(!Q.answered){ $('#quizBox').style.display='none'; $('#quizSetup').style.display='block'; fillRange(); return; }
+  finishSet();
+}
 function finishSet(){
-  const n=Q.items.length, rate=Math.round(Q.correct/n*100);
+  const n=Q.endless ? Q.answered : Q.items.length, rate=Math.round(Q.correct/n*100);
+  Q.wrongs=Q.wrongs.filter((w,i,a)=>a.findIndex(x=>wid(x)===wid(w))===i);
   let bonus=0;
   if(rate>=80 && n>=5){ bonus=20; S.score+=bonus; S.food+=2; const ns=addXp(bonus); if(ns>=0) Q.evolved=ns; }
   save();
@@ -718,7 +743,7 @@ function finishSet(){
     ${Q.wrongs.length?`<div class="grp">❗ 틀린 단어</div><ul class="wl">${Q.wrongs.map(w=>`<li><span class="en">${esc(w.en)}</span><span>${esc(w.ko)}</span></li>`).join('')}</ul>`:''}
     <div class="row">${Q.wrongs.length?'<button class="btn yel" id="retryWrong">틀린 것만 다시</button>':''}<button class="btn sky" id="backSetup">처음으로</button></div>
     <button class="btn wide" style="margin-top:8px" onclick="showTab('home')">🏠 밥 주러 가기</button>`;
-  if(Q.wrongs.length) $('#retryWrong').onclick=()=>{ const all=allWords(), mode=$('#qType').value; Q={items:shuffle(Q.wrongs).map(w=>makeProblem(w,all,mode)),i:0,correct:0,gained:0,wrongs:[]}; e.style.display='none'; $('#quizBox').style.display='block'; renderQuiz(); };
+  if(Q.wrongs.length) $('#retryWrong').onclick=()=>{ const all=allWords(), mode=$('#qType').value; Q={items:shuffle(Q.wrongs).map(w=>makeProblem(w,all,mode)),i:0,correct:0,gained:0,wrongs:[],answered:0}; $('#stopBtn').style.display='none'; e.style.display='none'; $('#quizBox').style.display='block'; renderQuiz(); };
   $('#backSetup').onclick=()=>{ e.style.display='none'; $('#quizSetup').style.display='block'; fillRange(); };
   sfx.fanfare(); if(rate>=80) confetti();
   if(Q.evolved>=0 && Q.evolved!==undefined){ const ns=Q.evolved; setTimeout(()=>evolveCheck(ns),900); }
@@ -908,15 +933,25 @@ const COPY_ASK = `이 사진의 영어 교재에 인쇄된 표제어(영어 단�
 function parsePaste(t){
   t=t.trim(); if(!t) return [];
   if(t.startsWith('[')){ try{ return JSON.parse(t).filter(w=>w&&w.en&&w.ko).map(w=>({en:String(w.en).trim(),ko:String(w.ko).trim(),ex:String(w.ex||'').trim()})); }catch(e){} }
-  return t.split(/\r?\n/).map(l=>l.replace(/^\s*(\d+[.)]|[-*•])\s*/,'').trim()).filter(Boolean).map(l=>{
-    let p = l.includes('|') ? l.split('|') : l.includes('\t') ? l.split('\t') : l.split(/\s[-–—:]\s/);
-    p=p.map(s=>s.trim().replace(/^`|`$/g,''));
-    return {en:p[0]||'', ko:p[1]||'', ex:p.slice(2).join(' ').trim()};
+  const trimSep=s=>s.replace(/^[\s,|:=\-–—\/·]+|[\s,|:=\-–—\/·]+$/g,'').trim();
+  return t.split(/\r?\n/).map(l=>l.replace(/^\s*(\d+[.)]|[-*•])\s*/,'').replace(/`/g,'').trim()).filter(Boolean).map(l=>{
+    if(l.includes('|')||l.includes('\t')){
+      const p=l.split(/[|\t]/).map(s=>s.trim());
+      return {en:p[0]||'', ko:p[1]||'', ex:p.slice(2).join(' ').trim()};
+    }
+    // 쉼표·띄어쓰기·대시 등 아무 구분이어도: [영어] [한글 뜻] [영어 예문]
+    let h=l.search(/[가-힣]/);
+    if(h<0) return {en:'',ko:'',ex:''};
+    while(h>0 && /[~(]/.test(l[h-1])) h--;              // "~은 어때요" 처럼 뜻 앞의 ~ 는 뜻에 포함
+    const en=trimSep(l.slice(0,h).replace(/~\s*\??/g,' ').replace(/\s+/g,' ')), rest=l.slice(h);
+    const m=rest.search(/[\s,|\-–—:]\s*[A-Za-z]/);   // 뜻 뒤에 영어 문장이 시작되는 곳
+    const ko=trimSep(m<0?rest:rest.slice(0,m)), ex=m<0?'':trimSep(rest.slice(m));
+    return {en, ko, ex};
   }).filter(w=>w.en&&w.ko&&/[a-zA-Z]/.test(w.en));
 }
 function pasteAdd(){
   const words=parsePaste($('#pasteBox').value);
-  if(!words.length){ note('단어를 찾지 못했어요. "영어 | 뜻 | 예문" 형식인지 확인해 주세요.'); return; }
+  if(!words.length){ note('단어를 찾지 못했어요. 한 줄에 "영어, 뜻, 예문" 순서로 써 주세요. (예: apple, 사과, I like apples.)'); return; }
   const set={id:now().toString(36)+rand(1e4).toString(36), name:$('#pasteName').value.trim()||defaultSetName(), at:now(), words};
   SETS.push(set); lsSave(); saveSetCloud(set).catch(()=>{}); uploadPending();
   $('#pasteBox').value=''; $('#pasteName').value='';
@@ -952,7 +987,7 @@ $('#feedBtn').onclick=feed; $('#petBtn').onclick=petIt; $('#cleanBtn').onclick=c
 $('#gradBtn').onclick=graduate;
 $('#soundBtn').onclick=()=>{ S.sound=!S.sound; save(); renderBars(); };
 $('#startBtn').onclick=startSet; $('#hintBtn').onclick=hint; $('#nextBtn').onclick=nextProblem;
-$('#qSubmit').onclick=answerText;
+$('#qSubmit').onclick=answerText; $('#stopBtn').onclick=stopEndless;
 $('#qInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const p=Q&&Q.items[Q.i]; if(p&&p.done) nextProblem(); else answerText(); }});
 $('#wAdd').onclick=addWord; $('#wSearch').oninput=renderWords;
 $('#camIn').onchange=e=>onPick(e.target.files); $('#albIn').onchange=e=>onPick(e.target.files);
