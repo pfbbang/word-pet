@@ -746,7 +746,7 @@ function renderWords(){
     if(!await ask('사진으로 추가한 이 묶음을 통째로 지울까요? (푼 기록은 남아요)','지우기')) return;
     const ids=b.dataset.delset.split(',');
     SETS=SETS.filter(s=>!ids.includes(s.id)); lsSave();
-    for(const id of ids){ try{ await delSetCloud(id); }catch(e){} }
+    for(const id of ids){ try{ await delSetCloud(id); }catch(e){} if(READER){ try{ await readerCall({action:'delete', id}); }catch(e){} } }
     renderWords(); fillRange();
   });
 }
@@ -808,8 +808,32 @@ async function saveReader(){
   if(!pin){ $('#rStatus').textContent='⚠️ 가족 비밀번호를 넣어 주세요.'; return; }
   $('#rStatus').textContent='연결 확인 중…';
   const prev=READER; READER={url,pin};
-  try{ await readerCall({ping:true}); localStorage.setItem(KEY+'_reader',JSON.stringify(READER)); $('#rStatus').textContent='✅ 연결됐어요! 이제 사진을 찍어 보세요.'; $('#rPin').value=''; updatePhotoUI(); }
+  try{ await readerCall({ping:true}); localStorage.setItem(KEY+'_reader',JSON.stringify(READER)); $('#rStatus').textContent='✅ 연결됐어요! 이제 사진을 찍어 보세요. 가족 단어장도 맞춰요.'; $('#rPin').value=''; updatePhotoUI(); syncSets(); }
   catch(e){ READER=prev; $('#rStatus').textContent='⚠️ '+(e&&e.message?e.message:'연결하지 못했어요. 주소를 확인해 주세요.'); }
+}
+/* 가족 공용 단어장: 사진·붙여넣기로 추가한 단어를 서버(구글 시트)에 저장해서 모든 기기가 같이 봄 */
+let syncing=false;
+async function uploadPending(){
+  if(!READER) return;
+  for(const s of SETS.filter(x=>!x.up)){
+    try{ await readerCall({action:'save', set:{id:s.id,name:s.name,at:s.at,words:s.words}}); s.up=true; lsSave(); }catch(e){ return; }
+  }
+}
+async function syncSets(){
+  if(!READER||syncing) return;
+  syncing=true;
+  try{
+    await uploadPending();
+    const j=await readerCall({action:'list'});
+    if(Array.isArray(j.sets)){
+      const server=j.sets.filter(s=>s&&s.id&&Array.isArray(s.words)).map(s=>({id:String(s.id),name:String(s.name||'단어'),at:+s.at||0,words:s.words,up:true}));
+      const pending=SETS.filter(x=>!x.up);
+      SETS=server.concat(pending).sort((a,b)=>a.at-b.at);
+      lsSave(); fillRange(); renderWords();
+      setSync('🔄 단어장 맞춤 완료');
+    }
+  }catch(e){ setSync('🔄 단어장 서버 연결 실패 — 이 기기 단어로 공부해요'); }
+  syncing=false;
 }
 function updatePhotoUI(){
   const ready=!!(READER||SAMPLE);
@@ -857,6 +881,7 @@ async function savePhotos(){
   SETS.push(set); lsSave();
   $('#pSave').disabled=true;
   try{ await saveSetCloud(set); }catch(e){ note('이 기기에는 저장했지만 클라우드 저장에 실패했어요. 다음에 앱을 열면 다시 올려요.'); }
+  await uploadPending();
   $('#pSave').disabled=false;
   resetPhotos();
   $('#readStatus').textContent=`✅ "${set.name}" ${words.length}개 저장 완료! 시험 탭에서 바로 풀 수 있어요.`;
@@ -893,7 +918,7 @@ function pasteAdd(){
   const words=parsePaste($('#pasteBox').value);
   if(!words.length){ note('단어를 찾지 못했어요. "영어 | 뜻 | 예문" 형식인지 확인해 주세요.'); return; }
   const set={id:now().toString(36)+rand(1e4).toString(36), name:$('#pasteName').value.trim()||defaultSetName(), at:now(), words};
-  SETS.push(set); lsSave(); saveSetCloud(set).catch(()=>{});
+  SETS.push(set); lsSave(); saveSetCloud(set).catch(()=>{}); uploadPending();
   $('#pasteBox').value=''; $('#pasteName').value='';
   $('#pasteStatus').textContent=`✅ "${set.name}" ${words.length}개 추가 완료! 시험 탭에서 바로 풀 수 있어요.`;
   sfx.correct(); renderWords(); fillRange();
@@ -934,8 +959,8 @@ $('#camIn').onchange=e=>onPick(e.target.files); $('#albIn').onchange=e=>onPick(e
 $('#pasteAdd').onclick=pasteAdd; $('#rSave').onclick=saveReader;
 $('#copyAsk').onclick=async()=>{ try{ await navigator.clipboard.writeText(COPY_ASK); $('#copyAsk').textContent='✅ 복사됐어요! Claude 앱에 사진과 함께 붙여 넣으세요'; }catch(e){ note(COPY_ASK); } };
 $('#readBtn').onclick=readPhotos; $('#pSave').onclick=savePhotos; $('#pCancel').onclick=resetPhotos;
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ clearTimeout(cTimer); cloudFlush(); } else { applyTimeDecay(); render(); } });
-initSample(); initCloud();
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ clearTimeout(cTimer); cloudFlush(); } else { applyTimeDecay(); render(); syncSets(); } });
+initSample(); initCloud(); syncSets();
 $('#ov').onclick=e=>{ if(e.target.id==='ov') hideOv(); };
 setInterval(()=>{ applyTimeDecay(); renderBars(); if(S.pet.poops!==document.querySelectorAll('.poop').length) renderPet(); },30000);
 </script>

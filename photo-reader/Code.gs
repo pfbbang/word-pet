@@ -77,6 +77,11 @@ function doPost(e) {
     if (String(req.pin || '') !== pin) return out({ error: 'pin', message: '가족 비밀번호가 맞지 않아요.' });
     if (req.ping) return out({ ok: true });
 
+    // ---- 가족 공용 단어장 (구글 시트) ----
+    if (req.action === 'list') return out({ sets: listSets_() });
+    if (req.action === 'save') { saveSet_(req.set); return out({ ok: true }); }
+    if (req.action === 'delete') { deleteSet_(String(req.id || '')); return out({ ok: true }); }
+
     const image = String(req.image || '');
     const mediaType = /^image\/(jpeg|png|webp|gif)$/.test(req.mediaType) ? req.mediaType : 'image/jpeg';
     if (!image || image.length > 7000000) return out({ error: 'image', message: '사진이 없거나 너무 커요.' });
@@ -131,6 +136,67 @@ function doPost(e) {
   } catch (err) {
     return out({ error: 'server', message: '사진 읽기 서버 오류: ' + err });
   }
+}
+
+/* 단어는 내 구글 드라이브의 "말랑 단어 다마고치 - 단어장" 시트에 저장돼요. 시트에서 직접 고쳐도 앱에 반영돼요. */
+function sheet_() {
+  const p = PropertiesService.getScriptProperties();
+  const id = p.getProperty('WORDS_SHEET_ID');
+  let ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create('말랑 단어 다마고치 - 단어장');
+    p.setProperty('WORDS_SHEET_ID', ss.getId());
+    const first = ss.getSheets()[0];
+    first.setName('words');
+    first.getRange(1, 1, 1, 6).setValues([['묶음ID', '묶음 이름', '추가 시각', '영어', '뜻', '예문']]);
+    first.setFrozenRows(1);
+    first.getRange('A:F').setNumberFormat('@');
+  }
+  return ss.getSheetByName('words') || ss.getSheets()[0];
+}
+
+function listSets_() {
+  const sh = sheet_();
+  const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues() : [];
+  const map = {}, order = [];
+  rows.forEach(function (r) {
+    const id = String(r[0]).trim();
+    if (!id || !String(r[3]).trim() || !String(r[4]).trim()) return;
+    if (!map[id]) { map[id] = { id: id, name: String(r[1]) || '단어', at: Number(r[2]) || 0, words: [] }; order.push(id); }
+    map[id].words.push({ en: String(r[3]).trim(), ko: String(r[4]).trim(), ex: String(r[5] || '').trim() });
+  });
+  return order.map(function (id) { return map[id]; });
+}
+
+function saveSet_(set) {
+  if (!set || !set.id || !Array.isArray(set.words)) throw '저장할 단어 묶음이 이상해요';
+  const id = String(set.id).slice(0, 40);
+  const rows = set.words.slice(0, 300)
+    .filter(function (w) { return w && w.en && w.ko; })
+    .map(function (w) { return [id, String(set.name || '단어').slice(0, 60), String(Number(set.at) || Date.now()), String(w.en).slice(0, 120), String(w.ko).slice(0, 200), String(w.ex || '').slice(0, 400)]; });
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    deleteRows_(id);
+    if (rows.length) {
+      const sh = sheet_();
+      const r = sh.getRange(sh.getLastRow() + 1, 1, rows.length, 6);
+      r.setNumberFormat('@'); r.setValues(rows);
+    }
+  } finally { lock.releaseLock(); }
+}
+
+function deleteSet_(id) {
+  if (!id) return;
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { deleteRows_(id); } finally { lock.releaseLock(); }
+}
+
+function deleteRows_(id) {
+  const sh = sheet_();
+  const last = sh.getLastRow(); if (last < 2) return;
+  const ids = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]).trim() === id) sh.deleteRow(i + 2);
 }
 
 function doGet() {
