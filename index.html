@@ -245,6 +245,10 @@ label.lb{display:block;font-size:13px;font-weight:800;color:var(--sub);margin:8p
       </div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center"><b>📖 누적 단어 <span id="wTotal"></span></b></div>
+        <div id="localBox" style="display:none;margin-top:10px;background:#fff7d9;border-radius:14px;padding:10px 12px">
+          <div class="status" style="margin:0;color:var(--ink)" id="localMsg"></div>
+          <button class="btn yel wide" id="copyLocal" style="margin-top:8px">📤 이 폰에만 있는 단어 복사하기</button>
+        </div>
         <input class="inp" id="wSearch" placeholder="🔍 검색" style="margin-top:10px">
         <div id="wList"></div>
       </div>
@@ -765,6 +769,7 @@ function finishSet(){
 function renderWords(){
   const all=allWords(), q=norm($('#wSearch').value||'');
   $('#wTotal').textContent=`(${all.length}개)`;
+  renderLocalBox();
   const sets=[...new Set(all.map(w=>w.set))].reverse();
   let h='';
   sets.forEach(s=>{
@@ -849,6 +854,23 @@ async function saveReader(){
 }
 /* 가족 공용 단어장: 사진·붙여넣기로 추가한 단어를 서버(구글 시트)에 저장해서 모든 기기가 같이 봄 */
 let syncing=false;
+/* 서버에 아직 안 올라간(이 폰에만 있는) 단어: 사진·붙여넣기 묶음 + 직접 추가 */
+function localOnlyWords(){
+  const out=[];
+  SETS.filter(s=>!s.up).forEach(s=>s.words.forEach(w=>out.push(w)));
+  (S.custom||[]).forEach(w=>out.push(w));
+  return out;
+}
+function renderLocalBox(){
+  const ws=localOnlyWords();
+  $('#localBox').style.display=ws.length?'block':'none';
+  if(ws.length) $('#localMsg').textContent=`⚠️ ${ws.length}개 단어는 아직 이 폰에만 저장돼 있어요. 아래 버튼으로 복사해서 Claude 대화에 붙여 넣으면 모든 폰에 넣어 드려요.`;
+}
+async function copyLocal(){
+  const text=localOnlyWords().map(w=>[w.en,w.ko,w.ex||''].filter(Boolean).join(' | ')).join('\n');
+  try{ await navigator.clipboard.writeText(text); $('#copyLocal').textContent='✅ 복사됐어요! Claude 대화에 붙여 넣어 주세요'; }
+  catch(e){ showOv(`<div style="font-weight:700;margin-bottom:8px">아래 글을 길게 눌러 복사해 주세요</div><textarea class="inp" rows="10" readonly style="font-size:14px">${esc(text)}</textarea><button class="btn wide" style="margin-top:10px" onclick="hideOv()">닫기</button>`); }
+}
 async function uploadPending(){
   if(!READER) return;
   for(const s of SETS.filter(x=>!x.up)){
@@ -1002,7 +1024,7 @@ $('#qSubmit').onclick=answerText; $('#stopBtn').onclick=stopEndless;
 $('#qInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const p=Q&&Q.items[Q.i]; if(p&&p.done) nextProblem(); else answerText(); }});
 $('#wAdd').onclick=addWord; $('#wSearch').oninput=renderWords;
 $('#camIn').onchange=e=>onPick(e.target.files); $('#albIn').onchange=e=>onPick(e.target.files);
-$('#pasteAdd').onclick=pasteAdd; $('#rSave').onclick=saveReader;
+$('#pasteAdd').onclick=pasteAdd; $('#copyLocal').onclick=copyLocal; $('#rSave').onclick=saveReader;
 $('#copyAsk').onclick=async()=>{ try{ await navigator.clipboard.writeText(COPY_ASK); $('#copyAsk').textContent='✅ 복사됐어요! Claude 앱에 사진과 함께 붙여 넣으세요'; }catch(e){ note(COPY_ASK); } };
 $('#readBtn').onclick=readPhotos; $('#pSave').onclick=savePhotos; $('#pCancel').onclick=resetPhotos;
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ clearTimeout(cTimer); cloudFlush(); } else { applyTimeDecay(); render(); syncSets(); } });
