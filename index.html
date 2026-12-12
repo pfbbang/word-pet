@@ -377,7 +377,7 @@ function allWords(){
 }
 function stat(w){ return S.wstat[wid(w)] || {c:0,w:0}; }
 function answers(w){ return w.en.split('/').map(s=>norm(s)).filter(Boolean); }
-function norm(s){ return String(s).toLowerCase().replace(/[’']/g,'').replace(/[.!?,]/g,'').replace(/\s+/g,' ').trim(); }
+function norm(s){ return String(s).toLowerCase().replace(/[’']/g,'').replace(/[.!?,~]/g,'').replace(/-/g,' ').replace(/\s+/g,' ').trim(); }
 function mainEn(w){ return w.en.split('/')[0].trim(); }
 
 /* ================= 소리 ================= */
